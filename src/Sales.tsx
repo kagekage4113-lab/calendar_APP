@@ -98,7 +98,7 @@ function SalesChart({ bars, selected, select, variant, label }: {
           aria-pressed={bar.key === selected} onClick={() => select(bar.key)}>
           <span className="bar-fill" style={{ height: position(bar.amount), minHeight: bar.amount > 0 ? 1 : 0 }}/>
         </button>
-        <span className={'axis-label' + (bar.label.includes('/') ? ' axis-month-date' : '')} aria-hidden="true">{bar.label}</span>
+        <span className="axis-label" aria-hidden="true">{bar.label}</span>
       </div>)}
     </div>
   </div>
@@ -137,8 +137,8 @@ function Sales({ month, changeMonth, visits, people, settings, openDay, openCust
         {currentDay ? shortDate(currentDay.day) + '　' + yen(currentDay.amount) : '最高日 ' + yen(dayPeak)}
       </div>
       <SalesChart variant="daily" label="日別の売上グラフ（円）" selected={selectedDay} select={setSelectedDay}
-        bars={daySales.map(({ day, amount }, index) => ({
-          key: day, label: chartDayLabel(day, index), description: shortDate(day) + ' ' + yen(amount), amount,
+        bars={daySales.map(({ day, amount }) => ({
+          key: day, label: chartDayLabel(day), description: shortDate(day) + ' ' + yen(amount), amount,
         }))}/>
       {showList && <ul className="daily-list">
         {daySales.map(({ day, amount }) => <li key={day}>{openDay

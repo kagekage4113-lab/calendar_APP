@@ -237,16 +237,12 @@ ul { list-style: none; padding: 0; margin: 0; }
 .weekday-chart .bar-fill { width: min(70%, 54px); }
 .bar-track[aria-pressed="true"] .bar-fill { background: var(--accent); }
 .axis-label { padding-top: 4px; color: var(--muted); font-size: 10px; line-height: 14px; justify-self: center; white-space: nowrap; }
-.daily-chart .chart-gridlines + .daily-column .axis-label { justify-self: start; }
-.daily-chart .daily-column:last-child .axis-label { justify-self: end; }
 @media (max-width: 540px) {
-  .daily-chart .axis-label { align-self: start; margin-top: 18px; padding: 0; font-size: 9px; line-height: 11px; }
-  .daily-chart .daily-column:nth-child(odd) .axis-label { margin-top: 31px; }
-  .daily-chart .daily-column .axis-label.axis-month-date { margin-top: 5px; font-weight: 700; }
+  .daily-chart .axis-label { align-self: start; margin-top: 5px; padding: 0; font-size: 9px; line-height: 11px; }
+  .daily-chart .daily-column:nth-child(odd) .axis-label { margin-top: 18px; }
 }
 @media (max-width: 380px) {
   .daily-chart .axis-label { font-size: 8px; }
-  .daily-chart .chart-gridlines + .daily-column .axis-label { transform: translateX(-3px); }
 }
 .daily-list { margin-top: 8px; max-height: 300px; overflow: auto; }
 .daily-list li > :is(button, div), .customer-list button, .ranking-entry {

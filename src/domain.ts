@@ -80,8 +80,7 @@ export const sum = (visits: Visit[]) => visits.reduce((result, item) => result +
 export const weekdays = ['月', '火', '水', '木', '金', '土', '日']
 export const weekday = (day: string) => (parse(day).getDay() + 6) % 7
 export const shortDate = (key: string) => Number(key.slice(5, 7)) + '/' + Number(key.slice(8))
-export const chartDayLabel = (day: string, index: number) =>
-  index === 0 || day.endsWith('-01') ? shortDate(day) : String(Number(day.slice(8)))
+export const chartDayLabel = (day: string) => String(Number(day.slice(8)))
 
 export function salesAxis(peak: number) {
   if (peak === 0) return { max: 1, ticks: [0] }

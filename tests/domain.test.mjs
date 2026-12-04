@@ -40,11 +40,10 @@ test('売上の最大値に合う整数の目盛りを0円から設定する', (
   assert.deepEqual(salesAxis(1_000_000), { max: 1_000_000, ticks: [0, 250_000, 500_000, 750_000, 1_000_000] })
 })
 
-test('日別軸は最初と月をまたぐ日だけ月も表示する', () => {
-  assert.equal(chartDayLabel('2026-11-21', 0), '11/21')
-  assert.equal(chartDayLabel('2026-11-22', 1), '22')
-  assert.equal(chartDayLabel('2026-12-01', 10), '12/1')
-  assert.equal(chartDayLabel('2026-12-02', 11), '2')
+test('日別軸は月をまたぐ期間でも日付の数字だけを表示する', () => {
+  assert.equal(chartDayLabel('2026-11-21'), '21')
+  assert.equal(chartDayLabel('2026-12-01'), '1')
+  assert.equal(chartDayLabel('2026-12-02'), '2')
 })
 
 test('朝6時の直前までは前日を営業日とする', () => {

@@ -221,7 +221,7 @@ test('スマホで来店登録し売上集計とオフライン再表示を確�
     const weekdayAxis = page.locator('.weekday-chart')
     const tickLabels = chart => chart.locator('.chart-tick').allTextContents()
     assert.deepEqual(await dailyAxis.locator('.axis-label').allTextContents(),
-      ['12/1', ...Array.from({ length: 30 }, (_, index) => String(index + 2))])
+      Array.from({ length: 31 }, (_, index) => String(index + 1)))
     assert.deepEqual(await tickLabels(dailyAxis), ['0', '5,000', '10,000', '15,000'])
     assert.deepEqual(await tickLabels(weekdayAxis), ['0', '5,000', '10,000', '15,000'])
     const ranking = page.locator('.ranking button')
