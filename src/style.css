@@ -74,6 +74,12 @@ ul { list-style: none; padding: 0; margin: 0; }
 .brand { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 750; white-space: nowrap; }
 .brand img { border-radius: 10px; }
 .app-header h1 { font-size: clamp(14px, 3vw, 20px); font-weight: 750; }
+.app-header-inner:has(.profile-switcher) h1 { margin-inline-end: auto; white-space: nowrap; }
+.profile-switcher { width: auto; max-width: min(37vw, 210px); font-size: 13px; }
+.onboarding-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+@media (max-width: 480px) {
+  .app-header-inner:has(.profile-switcher) .brand span { display: none; }
+}
 .main { max-width: 1040px; margin: auto; padding: 24px 20px calc(98px + env(safe-area-inset-bottom)); }
 .loading { display: grid; place-items: center; min-height: 70dvh; }
 .onboarding {
@@ -188,6 +194,10 @@ ul { list-style: none; padding: 0; margin: 0; }
 .panel .month-picker h2 { font-size: clamp(16px, 4vw, 27px); }
 .panel h3, .sheet h3 { font-size: 15px; }
 .sales-overview { display: grid; justify-items: center; gap: 4px; }
+.profile-sales { display: grid; gap: 7px; }
+.profile-sales-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.profile-sales-filters .chip { cursor: pointer; min-height: 42px; font-size: 13px; }
+.profile-sales-filters input { width: 16px; height: 16px; min-height: 0; accent-color: var(--accent); }
 .period-label, .muted, .chart-note { color: var(--muted); font-size: 12px; }
 .sales-kpi { width: 100%; text-align: center; padding: 10px 0 4px; display: grid; gap: 2px; }
 .sales-kpi strong { font-size: clamp(33px, 7.5vw, 48px); line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.045em; }
@@ -228,17 +238,17 @@ ul { list-style: none; padding: 0; margin: 0; }
   .daily-chart .chart-gridlines + .daily-column .axis-label { transform: translateX(-3px); }
 }
 .daily-list { margin-top: 8px; max-height: 300px; overflow: auto; }
-.daily-list button, .customer-list button, .ranking button {
+.daily-list li > :is(button, div), .customer-list button, .ranking-entry {
   display: flex; align-items: center; gap: 8px; border: 0; background: transparent; width: 100%; text-align: left;
   padding: 9px 2px; border-bottom: 1px solid var(--border); min-height: 43px;
 }
 .daily-list button:hover, .customer-list button:hover, .ranking button:hover { background: var(--soft); }
-.daily-list button span { flex: 1; }
+.daily-list li > :is(button, div) span { flex: 1; }
 .daily-list button svg, .customer-list button svg { color: var(--muted); flex-shrink: 0; }
 .segmented { display: inline-flex; gap: 2px; padding: 3px; background: var(--soft); border-radius: 11px; width: fit-content; max-width: 100%; }
 .segmented button { border: 0; background: transparent; min-height: 37px; padding: 4px 9px; border-radius: 8px; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .segmented button[aria-pressed="true"] { background: var(--surface); color: var(--accent); font-weight: 750; box-shadow: 0 1px 3px #0001; }
-.ranking button { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 5px; padding: 9px 2px 10px; }
+.ranking-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 5px; padding: 9px 2px 10px; }
 .ranking-name, .customer-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .ranking-value { display: inline-flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
 .ranking-value span { color: var(--muted); font-size: 12px; min-width: 2.5em; text-align: right; }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Camera } from 'lucide-react'
-import { db } from './db.ts'
+import { useProfileDb } from './profiles.ts'
 import { newId, type VisitPhoto } from './domain.ts'
 
 export async function preparePhoto(file: File): Promise<Omit<VisitPhoto, 'visitId'>> {
@@ -28,9 +28,10 @@ export async function preparePhoto(file: File): Promise<Omit<VisitPhoto, 'visitI
 }
 
 export function VisitPhotos({ visitId }: { visitId: string }) {
+  const db = useProfileDb()
   const [expanded, setExpanded] = useState(false)
-  const count = useLiveQuery(() => db.photos.where('visitId').equals(visitId).count(), [visitId], 0)
-  const photos = useLiveQuery(() => expanded ? db.photos.where('visitId').equals(visitId).toArray() : [], [visitId, expanded], [])
+  const count = useLiveQuery(() => db.photos.where('visitId').equals(visitId).count(), [db, visitId], 0)
+  const photos = useLiveQuery(() => expanded ? db.photos.where('visitId').equals(visitId).toArray() : [], [db, visitId, expanded], [])
   if (!count) return null
   return <details className="visit-photos" onToggle={event => setExpanded(event.currentTarget.open)}>
     <summary><Camera size={15}/>写真 {count}枚</summary>

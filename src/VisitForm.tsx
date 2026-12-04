@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Camera, Check, Delete, Plus, Search, Trash2, X } from 'lucide-react'
-import { db, deleteVisit, saveVisit } from './db.ts'
+import { deleteVisit, saveVisit } from './db.ts'
+import { useProfileDb } from './profiles.ts'
 import { addDay, findCustomer, group, maxAmount, newCustomer, newId, validDate, validTime, yen, type Customer, type Settings, type Visit, type VisitPhoto } from './domain.ts'
 import { ErrorText, errorMessage } from './ui.tsx'
 import { preparePhoto } from './VisitPhotos.tsx'
@@ -12,6 +13,7 @@ export function VisitForm({ date, visit, today, customers, visits, settings, ini
   date: string; visit?: Visit; today: string; customers: Customer[]; visits: Visit[]
   settings: Settings; initialCustomer?: string; saved: (date: string, deleted?: boolean) => void
 }) {
+  const db = useProfileDb()
   const [selectedDate, setDate] = useState(visit?.businessDate ?? date)
   const [customerId, setCustomerId] = useState(visit?.customerId ?? initialCustomer ?? '')
   const [query, setQuery] = useState('')
@@ -30,7 +32,7 @@ export function VisitForm({ date, visit, today, customers, visits, settings, ini
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const photoInput = useRef<HTMLInputElement>(null)
-  const storedPhotos = useLiveQuery(() => visit ? db.photos.where('visitId').equals(visit.id).toArray() : [], [visit?.id], [])
+  const storedPhotos = useLiveQuery(() => visit ? db.photos.where('visitId').equals(visit.id).toArray() : [], [db, visit?.id], [])
   const photos = [...storedPhotos.filter(photo => !removedPhotoIds.includes(photo.id)), ...addedPhotos]
 
   const recentIds = [...new Set([...visits].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(item => item.customerId))]
@@ -55,7 +57,7 @@ export function VisitForm({ date, visit, today, customers, visits, settings, ini
     setError('')
     try {
       const person = adding ? newCustomer(name.trim()) : undefined
-      await saveVisit({
+      await saveVisit(db, {
         id: visit?.id ?? newId(), customerId: person?.id ?? customerId,
         businessDate: selectedDate, amount, categoryId, memo: memo.trim(),
         order: order.trim(), startedAt: start, endedAt: end,
@@ -72,7 +74,7 @@ export function VisitForm({ date, visit, today, customers, visits, settings, ini
     if (!visit || busy || pickingPhotos || !window.confirm('この来店記録を削除しますか？')) return
     setBusy(true)
     try {
-      await deleteVisit(visit.id)
+      await deleteVisit(db, visit.id)
       saved(visit.businessDate, true)
     } catch (cause) {
       setError(errorMessage(cause))

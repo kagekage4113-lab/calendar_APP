@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { BarChart3, CalendarDays, Plus, Settings2, UsersRound } from 'lucide-react'
-import { readData } from './db.ts'
+import { mainProfileId, readData } from './db.ts'
 import { businessDay, currentPeriod, customPalette, group, parse, sum, yen, type Visit } from './domain.ts'
 import { Calendar } from './Calendar.tsx'
 import { CustomerDetails, CustomerForm, Customers } from './Customers.tsx'
-import { Sales } from './Sales.tsx'
+import { ProfileSales } from './Sales.tsx'
+import { ProfileSwitcher } from './ProfileControls.tsx'
+import { ProfileContext, readProfiles, useProfileDb, type Profile } from './profiles.ts'
 import { SettingsPage } from './SettingsPage.tsx'
 import { Onboarding } from './Onboarding.tsx'
 import { paletteVariables } from './ThemeEditor.tsx'
@@ -22,26 +24,58 @@ const tabs = [
   { key: 'settings', label: '設定', icon: Settings2 },
 ] as const
 
+type Tab = typeof tabs[number]['key']
+const activeProfileKey = 'myclient-active-profile'
 type Overlay = { type: 'day'; date: string } | { type: 'visit'; date: string; visit?: Visit; customerId?: string } |
   { type: 'customer'; id: string } | { type: 'customerForm'; id?: string }
 
 function App() {
+  const [activeId, setActiveId] = useState(() => {
+    try { return localStorage.getItem(activeProfileKey) ?? mainProfileId } catch { return mainProfileId }
+  })
+  const [tab, setTab] = useState<Tab>('calendar')
   const result = useLiveQuery(async () => {
-    try { return { data: await readData() } } catch (cause) { return { error: errorMessage(cause) } }
+    try { return { profiles: await readProfiles() } } catch (cause) { return { error: errorMessage(cause) } }
   }, [])
   if (result?.error) return <main className="loading"><ErrorText error={result.error}/></main>
-  if (!result?.data) return <main className="loading" aria-live="polite">読み込み中…</main>
-  if (result.data.needsSetup) return <Onboarding/>
-  return <Main data={result.data}/>
+  if (!result?.profiles) return <main className="loading" aria-live="polite">読み込み中…</main>
+  const profiles = result.profiles
+  const active = profiles.find(profile => profile.id === activeId) ?? profiles[0]
+
+  function select(id: string) {
+    setActiveId(id)
+    try { localStorage.setItem(activeProfileKey, id) } catch { /* The selection still works for this session. */ }
+  }
+
+  return <ProfileContext.Provider value={active}>
+    <ProfileApp key={active.id} profiles={profiles} tab={tab} setTab={setTab}
+      switcher={<ProfileSwitcher profiles={profiles} active={active} select={select}/>}
+      created={profile => { setTab('calendar'); select(profile.id) }}/>
+  </ProfileContext.Provider>
 }
 
-function Main({ data }: { data: Data }) {
+type ProfileAppProps = {
+  profiles: Profile[]; tab: Tab; setTab: (tab: Tab) => void; switcher: ReactNode; created: (profile: Profile) => void
+}
+
+function ProfileApp(props: ProfileAppProps) {
+  const db = useProfileDb()
+  const result = useLiveQuery(async () => {
+    try { return { data: await readData(db) } } catch (cause) { return { error: errorMessage(cause) } }
+  }, [db])
+  if (result?.error) return <main className="loading"><ErrorText error={result.error}/></main>
+  if (!result?.data) return <main className="loading" aria-live="polite">読み込み中…</main>
+  if (result.data.needsSetup) return <Onboarding switcher={props.switcher}/>
+  return <Main data={result.data} {...props}/>
+}
+
+function Main({ data, profiles, tab, setTab, switcher, created }: { data: Data } & ProfileAppProps) {
+  const activeProfile = useContext(ProfileContext)
   const { customers, visits, settings } = data
   const [now, setNow] = useState(() => new Date())
   const today = businessDay(settings.cutoff, now)
   const [monthOverride, setMonth] = useState<string>()
   const [salesOverride, setSalesMonth] = useState<string>()
-  const [tab, setTab] = useState<typeof tabs[number]['key']>('calendar')
   const [overlays, setOverlays] = useState<Overlay[]>([])
   const [notice, report] = useState('')
   const month = monthOverride ?? today.slice(0, 7)
@@ -94,15 +128,16 @@ function Main({ data }: { data: Data }) {
     <header className="app-header"><div className="app-header-inner">
       <div className="brand"><img src={import.meta.env.BASE_URL + 'icon.svg'} width="34" height="34" alt=""/><span>MyClient Note</span></div>
       <h1>{activeTab?.label}</h1>
+      {switcher}
     </div></header>
     <main className="main">
       {tab === 'calendar' && <Calendar month={month} changeMonth={setMonth} today={today} openDay={openDay}
         add={() => addVisit(businessDay(settings.cutoff))} byDay={byDay} people={people} settings={settings}/>}
       {tab === 'customers' && <Customers customers={customers} visits={visits} today={today} settings={settings}
         open={openCustomer} add={() => open({ type: 'customerForm' })}/>}
-      {tab === 'sales' && <Sales key={salesMonth} month={salesMonth} changeMonth={setSalesMonth} visits={visits}
-        people={people} settings={settings} openDay={openDay} openCustomer={openCustomer}/>}
-      {tab === 'settings' && <SettingsPage data={data} report={report}/>}
+      {tab === 'sales' && <ProfileSales month={salesMonth} changeMonth={setSalesMonth} active={activeProfile} profiles={profiles}
+        visits={visits} people={people} settings={settings} openDay={openDay} openCustomer={openCustomer}/>}
+      {tab === 'settings' && <SettingsPage data={data} report={report} created={created}/>}
     </main>
     <nav className="navigation" aria-label="メインメニュー"><div className="navigation-inner">
       {tabs.map(item => <button key={item.key} aria-current={item.key === tab ? 'page' : undefined} onClick={() => { setTab(item.key); setOverlays([]) }}>

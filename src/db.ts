@@ -2,14 +2,25 @@ import Dexie, { type EntityTable } from 'dexie'
 import { defaults, lineInvite, maxAmount, phoneNumber, validDate, validTime, type Customer, type Settings, type Visit, type VisitPhoto } from './domain.ts'
 import { initialSettings, type Industry } from './industries.ts'
 
-export const db = new Dexie('MyClientNote') as Dexie & {
+export type ProfileDb = Dexie & {
   customers: EntityTable<Customer, 'id'>; visits: EntityTable<Visit, 'id'>; settings: EntityTable<Settings, 'id'>
   photos: EntityTable<VisitPhoto, 'id'>
 }
-db.version(1).stores({ customers: 'id, name', visits: 'id, businessDate, customerId', settings: 'id' })
-db.version(2).stores({ photos: 'id, visitId' })
+export const mainProfileId = 'main'
+const profileDatabases = new Map<string, ProfileDb>()
 
-export async function readData() {
+export function dbFor(profileId: string) {
+  const existing = profileDatabases.get(profileId)
+  if (existing) return existing
+  const name = profileId === mainProfileId ? 'MyClientNote' : 'MyClientNote-' + profileId
+  const db = new Dexie(name) as ProfileDb
+  db.version(1).stores({ customers: 'id, name', visits: 'id, businessDate, customerId', settings: 'id' })
+  db.version(2).stores({ photos: 'id, visitId' })
+  profileDatabases.set(profileId, db)
+  return db
+}
+
+export async function readData(db: ProfileDb) {
   return db.transaction('r', db.customers, db.visits, db.settings, async () => {
     const [customers, visits, settings] = await Promise.all([
       db.customers.toArray(), db.visits.toArray(), db.settings.get('settings'),
@@ -19,7 +30,7 @@ export async function readData() {
 }
 export type Data = Awaited<ReturnType<typeof readData>>
 
-export async function startUsing(industry: Industry) {
+export async function startUsing(db: ProfileDb, industry: Industry) {
   await db.transaction('rw', db.customers, db.visits, db.settings, async () => {
     const [settings, customers, visits] = await Promise.all([
       db.settings.get('settings'), db.customers.count(), db.visits.count(),
@@ -29,6 +40,7 @@ export async function startUsing(industry: Industry) {
 }
 
 export async function saveVisit(
+  db: ProfileDb,
   visit: Visit,
   customer: Customer | undefined,
   addedPhotos: Omit<VisitPhoto, 'visitId'>[],
@@ -48,13 +60,13 @@ export async function saveVisit(
     if (addedPhotos.length) await db.photos.bulkAdd(addedPhotos.map(photo => ({ ...photo, visitId: visit.id })))
   })
 }
-export async function deleteVisit(id: string) {
+export async function deleteVisit(db: ProfileDb, id: string) {
   await db.transaction('rw', db.visits, db.photos, async () => {
     await db.photos.where('visitId').equals(id).delete()
     await db.visits.delete(id)
   })
 }
-export async function deleteCustomer(id: string) {
+export async function deleteCustomer(db: ProfileDb, id: string) {
   await db.transaction('rw', db.customers, db.visits, db.photos, async () => {
     const visits = db.visits.where('customerId').equals(id)
     const visitIds = await visits.primaryKeys()
@@ -102,19 +114,20 @@ function validBackup(data: unknown): data is Backup {
       string(item.createdAt) && Number.isFinite(Date.parse(item.createdAt)))
 }
 
-export async function exportBackup() {
+export async function exportBackup(db: ProfileDb, profileName: string) {
   const backup = await db.transaction('r', db.customers, db.visits, db.settings, db.photos, async () => {
-    const { customers, visits, settings } = await readData()
+    const { customers, visits, settings } = await readData(db)
     return { version: 2, customers, visits, settings, photos: await db.photos.toArray() }
   })
-  download('myclient-backup.json', JSON.stringify(backup, null, 2), 'application/json')
+  const name = profileName.replace(/[^\p{L}\p{N}_-]+/gu, '-')
+  download('myclient-backup-' + name + '.json', JSON.stringify(backup, null, 2), 'application/json')
 }
 
-export async function restore(file: File) {
+export async function restore(db: ProfileDb, file: File, profileName: string) {
   let data: unknown
   try { data = JSON.parse(await file.text()) } catch { throw new Error('ファイルを読み取れませんでした。MyClient Noteで保存したバックアップを選んでください。') }
   if (!validBackup(data)) throw new Error('MyClient Noteの有効なバックアップを選んでください。')
-  if (!window.confirm('この端末のデータが、選んだバックアップの内容に置き換わります。続けますか？')) return false
+  if (!window.confirm('「' + profileName + '」のデータが、選んだバックアップの内容に置き換わります。続けますか？')) return false
   await db.transaction('rw', db.customers, db.visits, db.settings, db.photos, async () => {
     await Promise.all([db.customers.clear(), db.visits.clear(), db.settings.clear(), db.photos.clear()])
     await Promise.all([db.customers.bulkAdd(data.customers), db.visits.bulkAdd(data.visits), db.settings.add(data.settings)])

@@ -1,16 +1,20 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useContext, useRef, useState, type FormEvent } from 'react'
 import { ChevronDown, ChevronUp, Download, ExternalLink, Mail, Plus, Trash2, Upload } from 'lucide-react'
-import { csv, db, download, exportBackup, restore, type Data } from './db.ts'
+import { csv, download, exportBackup, restore, type Data } from './db.ts'
 import { customPalette, defaults, maxAmount, newId, yen, type Category, type Rule, type Settings } from './domain.ts'
 import { ThemeEditor } from './ThemeEditor.tsx'
 import { resetCategories } from './industries.ts'
 import { CategoryTemplatePicker } from './Onboarding.tsx'
+import { ProfileManager } from './ProfileControls.tsx'
+import { ProfileContext, useProfileDb, type Profile } from './profiles.ts'
 import { ErrorText, errorMessage } from './ui.tsx'
 
 const increments = [1, 10, 100, 1000, 10_000, 100_000, 1_000_000]
 
-export function SettingsPage({ data, report }: { data: Data; report: (message: string) => void }) {
+export function SettingsPage({ data, report, created }: { data: Data; report: (message: string) => void; created: (profile: Profile) => void }) {
   const { settings, customers, visits } = data
+  const active = useContext(ProfileContext)
+  const db = useProfileDb()
   const [error, setError] = useState('')
   const [ruleToEdit, setRuleToEdit] = useState<Rule | null>(null)
   const [categoryToEdit, setCategoryToEdit] = useState<Category | null>(null)
@@ -114,6 +118,7 @@ export function SettingsPage({ data, report }: { data: Data; report: (message: s
 
   return <div className="page-stack">
     <ErrorText error={error}/>
+    <ProfileManager active={active} created={created} report={report}/>
     <section className="panel settings-section">
       <h2>カレンダーの色分け</h2>
       <p className="muted">日計が設定額以上になると、その日のセルに色がつきます。</p>
@@ -206,11 +211,11 @@ export function SettingsPage({ data, report }: { data: Data; report: (message: s
     </section>
     <section className="panel settings-section">
       <h2>バックアップ・機種変更</h2>
-      <p className="muted">顧客・来店記録・写真・設定をまとめて保存します。機種変更のときは、前のスマホで保存したファイルを新しいスマホで選びます。</p>
+      <p className="muted">「{active.name}」の顧客・来店記録・写真・設定をまとめて保存します。機種変更のときは、前のスマホで保存したファイルを新しいスマホで選びます。</p>
       <div className="backup-actions">
         <button className="button primary" onClick={async () => {
           setError('')
-          try { await exportBackup() } catch (cause) { setError(errorMessage(cause)) }
+          try { await exportBackup(db, active.name) } catch (cause) { setError(errorMessage(cause)) }
         }}><Download size={17}/>バックアップを保存</button>
         <button className="button subtle" onClick={() => restoreInput.current?.click()}><Upload size={17}/>バックアップから戻す</button>
       </div>
@@ -226,7 +231,7 @@ export function SettingsPage({ data, report }: { data: Data; report: (message: s
         event.currentTarget.value = ''
         if (!file) return
         setError('')
-        try { if (await restore(file)) report('バックアップからデータを戻しました') }
+        try { if (await restore(db, file, active.name)) report('バックアップからデータを戻しました') }
         catch (cause) { setError(errorMessage(cause)) }
       }}/>
     </section>

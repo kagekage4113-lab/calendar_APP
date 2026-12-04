@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react'
+import { useContext, useRef, useState, type ReactNode } from 'react'
 import { Briefcase, HandHeart, MoonStar, Scissors, SlidersHorizontal, Upload } from 'lucide-react'
 import { restore, startUsing } from './db.ts'
 import { industries, type Industry } from './industries.ts'
+import { ProfileContext, useProfileDb } from './profiles.ts'
 import { ErrorText, errorMessage } from './ui.tsx'
 
 const industryIcons = {
@@ -53,7 +54,9 @@ export function CategoryTemplatePicker({ apply }: { apply: (industry: Industry) 
   </details>
 }
 
-export function Onboarding() {
+export function Onboarding({ switcher }: { switcher: ReactNode }) {
+  const profile = useContext(ProfileContext)
+  const db = useProfileDb()
   const [selected, select] = useState<Industry>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -63,7 +66,7 @@ export function Onboarding() {
     if (!selected || busy) return
     setBusy(true)
     setError('')
-    try { await startUsing(selected) } catch (cause) { setError(errorMessage(cause)) }
+    try { await startUsing(db, selected) } catch (cause) { setError(errorMessage(cause)) }
     finally { setBusy(false) }
   }
 
@@ -71,12 +74,15 @@ export function Onboarding() {
     if (busy) return
     setBusy(true)
     setError('')
-    try { await restore(file) } catch (cause) { setError(errorMessage(cause)) }
+    try { await restore(db, file, profile.name) } catch (cause) { setError(errorMessage(cause)) }
     finally { setBusy(false) }
   }
 
   return <main className="onboarding">
-    <div className="brand"><img src={import.meta.env.BASE_URL + 'icon.svg'} width="34" height="34" alt=""/><span>MyClient Note</span></div>
+    <div className="onboarding-top">
+      <div className="brand"><img src={import.meta.env.BASE_URL + 'icon.svg'} width="34" height="34" alt=""/><span>MyClient Note</span></div>
+      {switcher}
+    </div>
     <section className="panel onboarding-panel">
       <header className="onboarding-heading">
         <h1>仕事に合う設定で始める</h1>

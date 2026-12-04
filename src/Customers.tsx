@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { ChevronRight, MessageCircle, Pencil, Phone, Plus, Search, Trash2 } from 'lucide-react'
-import { db, deleteCustomer } from './db.ts'
+import { deleteCustomer } from './db.ts'
+import { useProfileDb } from './profiles.ts'
 import { currentPeriod, daysSince, findCustomer, group, lineInvite, newCustomer, period, phoneNumber, shortDate, sum, validDate, yen, type Customer, type Settings, type Visit } from './domain.ts'
 import { Empty, ErrorText, errorMessage, VisitList } from './ui.tsx'
 
@@ -59,6 +60,7 @@ export function CustomerDetails({ person, visits, people, today, settings, edit,
   person: Customer; visits: Visit[]; people: Map<string, Customer>; today: string; settings: Settings
   edit: () => void; add: () => void; editVisit: (visit: Visit) => void; removed: () => void
 }) {
+  const db = useProfileDb()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const { start, end } = period(currentPeriod(today, settings.closing), settings.closing)
@@ -70,7 +72,7 @@ export function CustomerDetails({ person, visits, people, today, settings, edit,
   async function remove() {
     if (busy || !window.confirm(person.name + 'と、この顧客の来店記録をすべて削除しますか？')) return
     setBusy(true)
-    try { await deleteCustomer(person.id); removed() } catch (cause) { setError(errorMessage(cause)); setBusy(false) }
+    try { await deleteCustomer(db, person.id); removed() } catch (cause) { setError(errorMessage(cause)); setBusy(false) }
   }
 
   return <div className="page-stack">
@@ -100,6 +102,7 @@ export function CustomerDetails({ person, visits, people, today, settings, edit,
 }
 
 export function CustomerForm({ person, saved }: { person?: Customer; saved: (id: string) => void }) {
+  const db = useProfileDb()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   async function submit(event: FormEvent<HTMLFormElement>) {

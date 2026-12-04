@@ -1,12 +1,77 @@
 import { useState } from 'react'
 import { ChevronRight, List } from 'lucide-react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { dbFor, readData } from './db.ts'
 import { chartDayLabel, dateRange, group, period, salesAxis, shortDate, sum, weekdays, weekdaySales, yen, type Customer, type Settings, type Visit } from './domain.ts'
-import { Empty, MonthPicker } from './ui.tsx'
+import type { Profile } from './profiles.ts'
+import { Empty, ErrorText, errorMessage, MonthPicker } from './ui.tsx'
 
 type Props = {
   month: string; changeMonth: (month: string) => void; visits: Visit[]
   people: Map<string, Customer>; settings: Settings
-  openDay: (day: string) => void; openCustomer: (id: string) => void
+  openDay?: (day: string) => void; openCustomer?: (id: string) => void
+}
+
+export function ProfileSales({ active, profiles, ...sales }: Props & { active: Profile; profiles: Profile[] }) {
+  const [selectedIds, setSelectedIds] = useState<string[] | null>(null)
+  const selected = profiles.filter(profile => selectedIds?.includes(profile.id))
+
+  return <div className="page-stack">
+    {profiles.length > 1 && <section className="panel profile-sales">
+      <div className="panel-heading">
+        <h2>集計するプロフィール</h2>
+        <button className="button subtle" type="button" aria-pressed={selectedIds !== null}
+          onClick={() => setSelectedIds(selectedIds === null ? profiles.map(profile => profile.id) : null)}>
+          {selectedIds === null ? '合算する' : '個別に戻す'}
+        </button>
+      </div>
+      {selectedIds !== null && <>
+        <div className="profile-sales-filters">{profiles.map(profile => {
+          const checked = selectedIds.includes(profile.id)
+          return <label className="chip" key={profile.id}>
+            <input type="checkbox" checked={checked} disabled={checked && selected.length === 1}
+              onChange={event => setSelectedIds(event.currentTarget.checked
+                ? [...selectedIds, profile.id] : selectedIds.filter(id => id !== profile.id))}/>
+            {profile.name}
+          </label>
+        })}</div>
+        <p className="muted">合算期間は「{active.name}」の締め日を使います。</p>
+      </>}
+    </section>}
+    {selectedIds === null ? <Sales key={sales.month} {...sales}/> :
+      <CombinedSales key={selected.map(profile => profile.id).join(',')} active={active} selected={selected} sales={sales}/>}
+  </div>
+}
+
+function CombinedSales({ active, selected, sales }: { active: Profile; selected: Profile[]; sales: Props }) {
+  const otherProfiles = selected.filter(profile => profile.id !== active.id)
+  const result = useLiveQuery(async () => {
+    try {
+      const data = await Promise.all(otherProfiles.map(async profile => ({
+        id: profile.id, ...await readData(dbFor(profile.id)),
+      })))
+      return { data }
+    } catch (cause) { return { error: errorMessage(cause) } }
+  }, [active.id, ...otherProfiles.map(profile => profile.id)])
+  if (result?.error) return <section className="panel"><ErrorText error={result.error}/></section>
+  if (!result?.data) return <section className="panel"><Empty>売上を読み込み中…</Empty></section>
+
+  const people = new Map<string, Customer>()
+  const visits: Visit[] = []
+  for (const profile of selected) {
+    const other = result.data.find(item => item.id === profile.id)
+    const records = profile.id === active.id ? sales.visits : other?.visits ?? []
+    const customers = profile.id === active.id ? sales.people.values() : other?.customers ?? []
+    const scoped = (id: string) => profile.id + ':' + id
+    for (const person of customers) {
+      people.set(scoped(person.id), { ...person, name: person.name + ' · ' + profile.name })
+    }
+    for (const visit of records) {
+      visits.push({ ...visit, id: scoped(visit.id), customerId: scoped(visit.customerId) })
+    }
+  }
+
+  return <Sales key={sales.month} month={sales.month} changeMonth={sales.changeMonth} settings={sales.settings} visits={visits} people={people}/>
 }
 
 type SalesBar = { key: string; label: string; description: string; amount: number }
@@ -39,7 +104,7 @@ function SalesChart({ bars, selected, select, variant, label }: {
   </div>
 }
 
-export function Sales({ month, changeMonth, visits, people, settings, openDay, openCustomer }: Props) {
+function Sales({ month, changeMonth, visits, people, settings, openDay, openCustomer }: Props) {
   const [selectedDay, setSelectedDay] = useState('')
   const [selectedWeekday, setSelectedWeekday] = useState<string>()
   const [showList, setShowList] = useState(false)
@@ -76,7 +141,9 @@ export function Sales({ month, changeMonth, visits, people, settings, openDay, o
           key: day, label: chartDayLabel(day, index), description: shortDate(day) + ' ' + yen(amount), amount,
         }))}/>
       {showList && <ul className="daily-list">
-        {daySales.map(({ day, amount }) => <li key={day}><button onClick={() => openDay(day)}><span>{shortDate(day)}</span><strong>{yen(amount)}</strong><ChevronRight size={16}/></button></li>)}
+        {daySales.map(({ day, amount }) => <li key={day}>{openDay
+          ? <button onClick={() => openDay(day)}><span>{shortDate(day)}</span><strong>{yen(amount)}</strong><ChevronRight size={16}/></button>
+          : <div><span>{shortDate(day)}</span><strong>{yen(amount)}</strong></div>}</li>)}
       </ul>}
     </section>
     <section className="panel">
@@ -94,11 +161,16 @@ export function Sales({ month, changeMonth, visits, people, settings, openDay, o
         <button aria-pressed={rank === 'count'} onClick={() => setRank('count')}>回数順</button>
       </div></header>
       {!ranking.length ? <Empty>この期間の来店記録がありません</Empty> : <ul className="ranking">
-        {ranking.map(item => <li key={item.id}><button onClick={() => openCustomer(item.id)}>
-          <span className="ranking-name">{people.get(item.id)?.name}</span>
-          <span className="ranking-value"><strong>{yen(item.amount)}</strong><span>{item.count}回</span></span>
-          <span className="ranking-track"><span style={{ width: 100 * item[rank] / rankPeak + '%' }}/></span>
-        </button></li>)}
+        {ranking.map(item => {
+          const entry = <>
+            <span className="ranking-name">{people.get(item.id)?.name}</span>
+            <span className="ranking-value"><strong>{yen(item.amount)}</strong><span>{item.count}回</span></span>
+            <span className="ranking-track"><span style={{ width: 100 * item[rank] / rankPeak + '%' }}/></span>
+          </>
+          return <li key={item.id}>{openCustomer
+            ? <button className="ranking-entry" onClick={() => openCustomer(item.id)}>{entry}</button>
+            : <div className="ranking-entry">{entry}</div>}</li>
+        })}
       </ul>}
     </section>
   </div>
