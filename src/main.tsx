@@ -92,7 +92,7 @@ function Main({ data }: { data: Data }) {
 
   return <div className="app">
     <header className="app-header"><div className="app-header-inner">
-      <div className="brand"><img src="/icon.svg" width="34" height="34" alt=""/><span>MyClient Note</span></div>
+      <div className="brand"><img src={import.meta.env.BASE_URL + 'icon.svg'} width="34" height="34" alt=""/><span>MyClient Note</span></div>
       <h1>{activeTab?.label}</h1>
     </div></header>
     <main className="main">

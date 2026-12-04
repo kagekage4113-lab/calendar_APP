@@ -61,7 +61,7 @@ export function Onboarding() {
   }
 
   return <main className="onboarding">
-    <div className="brand"><img src="/icon.svg" width="34" height="34" alt=""/><span>MyClient Note</span></div>
+    <div className="brand"><img src={import.meta.env.BASE_URL + 'icon.svg'} width="34" height="34" alt=""/><span>MyClient Note</span></div>
     <section className="panel onboarding-panel">
       <header className="onboarding-heading">
         <h1>仕事に合う設定で始める</h1>
