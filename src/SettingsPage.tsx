@@ -3,7 +3,8 @@ import { ChevronDown, ChevronUp, Download, ExternalLink, Mail, Plus, Trash2, Upl
 import { csv, db, download, exportBackup, restore, type Data } from './db.ts'
 import { customPalette, defaults, maxAmount, newId, yen, type Category, type Rule, type Settings } from './domain.ts'
 import { ThemeEditor } from './ThemeEditor.tsx'
-import { IndustryPreview } from './Onboarding.tsx'
+import { resetCategories } from './industries.ts'
+import { CategoryTemplatePicker } from './Onboarding.tsx'
 import { ErrorText, errorMessage } from './ui.tsx'
 
 const increments = [1, 10, 100, 1000, 10_000, 100_000, 1_000_000]
@@ -177,7 +178,15 @@ export function SettingsPage({ data, report }: { data: Data; report: (message: s
     </section>
     <section className="panel settings-section">
       <h2>来店区分</h2>
-      <IndustryPreview/>
+      <CategoryTemplatePicker apply={async industry => {
+        const applied = await update(latest => ({ ...latest, categories: resetCategories(latest.categories, industry) }))
+        if (applied) {
+          setCategoryToEdit(null)
+          setCategoryFormKey(value => value + 1)
+          report('来店区分を切り替えました')
+        }
+        return applied
+      }}/>
       <ul className="settings-list">{categories.map((item, index) => <li key={item.id}>
         <span className="color-dot" style={{ backgroundColor: item.color }}/>
         <button className="text-button grow" onClick={() => { setCategoryToEdit(item); setCategoryFormKey(value => value + 1) }}>{item.name}</button>

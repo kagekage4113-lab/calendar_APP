@@ -1,4 +1,4 @@
-import { defaults, type Settings } from './domain.ts'
+import { defaults, newId, type Category, type Settings } from './domain.ts'
 
 export const industries = [
   { id: 'night', title: 'ナイトワーク', names: ['本指名', '同伴', '場内', 'フリー'] },
@@ -25,4 +25,19 @@ export function initialSettings(industry: Industry): Settings {
       archived: false,
     })),
   }
+}
+
+export function resetCategories(categories: Category[], industry: Industry): Category[] {
+  const knownIds = new Set(categories.map(category => category.id))
+  const active = initialSettings(industry).categories.map(preset => {
+    const matches = categories.filter(category => category.name === preset.name &&
+      category.color.toLowerCase() === preset.color.toLowerCase())
+    const match = matches.find(category => !category.archived) ?? matches[0]
+    if (match) return { ...match, archived: false }
+    return { ...preset, id: knownIds.has(preset.id) ? newId() : preset.id }
+  })
+  const activeIds = new Set(active.map(category => category.id))
+  const historical = categories.filter(category => !activeIds.has(category.id))
+    .map(category => ({ ...category, archived: true }))
+  return [...active, ...historical]
 }

@@ -30,11 +30,26 @@ function IndustryOptions({ selected, select, disabled }: {
   </fieldset>
 }
 
-export function IndustryPreview() {
+export function CategoryTemplatePicker({ apply }: { apply: (industry: Industry) => Promise<boolean> }) {
   const [selected, select] = useState<Industry>()
+  const [busy, setBusy] = useState(false)
+
+  async function confirmChange() {
+    const template = industries.find(item => item.id === selected)
+    if (!template || busy || !window.confirm(
+      '「' + template.title + '」に切り替えますか？\n変更するのは、今後の来店登録で使う区分だけです。',
+    )) return
+    setBusy(true)
+    try { if (await apply(template.id)) select(undefined) }
+    finally { setBusy(false) }
+  }
+
   return <details className="spreadsheet-export industry-preview">
-    <summary>初回画面のプレビュー</summary>
-    <IndustryOptions selected={selected} select={select} disabled={false}/>
+    <summary>来店区分のテンプレートを変更</summary>
+    <IndustryOptions selected={selected} select={select} disabled={busy}/>
+    <button type="button" className="button subtle" disabled={!selected || busy} onClick={confirmChange}>
+      このテンプレートを適用
+    </button>
   </details>
 }
 

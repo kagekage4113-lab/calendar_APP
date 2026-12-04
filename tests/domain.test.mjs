@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { businessDay, chartDayLabel, colorFor, currentPeriod, dateRange, daysSince, group, lineInvite, period, phoneNumber, salesAxis, visitTime, weekdaySales } from '../src/domain.ts'
-import { initialSettings } from '../src/industries.ts'
+import { initialSettings, resetCategories } from '../src/industries.ts'
 
 test('初回の来店区分と営業日切り替えを業種別に設定する', () => {
   assert.deepEqual(initialSettings('night').categories.map(category => category.name), ['本指名', '同伴', '場内', 'フリー'])
@@ -11,6 +11,25 @@ test('初回の来店区分と営業日切り替えを業種別に設定する',
   assert.deepEqual(initialSettings('wellness').categories.map(category => category.name), ['初回', '再来', '回数券'])
   assert.deepEqual(initialSettings('field').categories.map(category => category.name), ['訪問', '作業', '点検'])
   assert.deepEqual(initialSettings('blank').categories, [])
+})
+
+test('来店区分の再設定で過去の区分IDを保存する', () => {
+  const original = initialSettings('night').categories
+  const salon = resetCategories(original, 'salon')
+  assert.deepEqual(salon.filter(category => !category.archived).map(category => category.name), ['新規', '再来', '指名'])
+  assert.deepEqual(salon.find(category => category.id === 'nomination'), { ...original[0], archived: true })
+
+  const night = resetCategories(salon, 'night')
+  assert.deepEqual(night.filter(category => !category.archived), original)
+  assert.equal(night.length, 7)
+  assert.ok(resetCategories(night, 'blank').every(category => category.archived))
+})
+
+test('初期区分のIDが既存の別名で使われていても、過去の名称を保つ', () => {
+  const existing = { id: 'nomination', name: '予約', color: '#005f53', archived: false }
+  const categories = resetCategories([existing], 'night')
+  assert.deepEqual(categories.find(category => category.id === 'nomination'), { ...existing, archived: true })
+  assert.notEqual(categories.find(category => category.name === '本指名').id, existing.id)
 })
 
 test('売上の最大値に合う整数の目盛りを0円から設定する', () => {
