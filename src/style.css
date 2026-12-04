@@ -215,7 +215,14 @@ ul { list-style: none; padding: 0; margin: 0; }
 .chart-columns { position: relative; display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; }
 .chart-gridlines { height: var(--plot-height); position: absolute; inset: 0 0 auto; pointer-events: none; }
 .chart-gridlines span { position: absolute; inset-inline: 0; border-top: 1px solid var(--border); }
-.daily-column { min-width: 0; display: grid; grid-template-rows: var(--plot-height) auto; }
+.daily-column {
+  position: relative; min-width: 0; display: grid;
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--plot-height) auto;
+}
+.daily-chart .daily-column::after {
+  content: ''; position: absolute; top: var(--plot-height); left: 50%; width: 1px; height: 4px;
+  background: var(--border); pointer-events: none;
+}
 .bar-track {
   position: relative; display: flex; align-items: end; justify-content: center;
   border: 0; padding: 0; min-width: 0; background: transparent;
@@ -223,15 +230,19 @@ ul { list-style: none; padding: 0; margin: 0; }
 .bar-track:hover { background: var(--soft); }
 .bar-track:focus-visible { outline-offset: -1px; z-index: 1; }
 .bar-track[aria-pressed="true"] { background: var(--soft); }
-.bar-fill { background: var(--chart); border-radius: 3px 3px 0 0; width: calc(100% - 2px); display: block; }
+.bar-fill {
+  background: var(--chart); border-radius: 3px 3px 0 0; width: calc(100% - 3px); display: block;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 28%, transparent);
+}
 .weekday-chart .bar-fill { width: min(70%, 54px); }
 .bar-track[aria-pressed="true"] .bar-fill { background: var(--accent); }
 .axis-label { padding-top: 4px; color: var(--muted); font-size: 10px; line-height: 14px; justify-self: center; white-space: nowrap; }
 .daily-chart .chart-gridlines + .daily-column .axis-label { justify-self: start; }
 .daily-chart .daily-column:last-child .axis-label { justify-self: end; }
 @media (max-width: 540px) {
-  .daily-chart .axis-label { font-size: 9px; line-height: 11px; }
-  .daily-chart .daily-column:nth-child(odd) .axis-label { margin-top: 10px; }
+  .daily-chart .axis-label { align-self: start; margin-top: 18px; padding: 0; font-size: 9px; line-height: 11px; }
+  .daily-chart .daily-column:nth-child(odd) .axis-label { margin-top: 31px; }
+  .daily-chart .daily-column .axis-label.axis-month-date { margin-top: 5px; font-weight: 700; }
 }
 @media (max-width: 380px) {
   .daily-chart .axis-label { font-size: 8px; }

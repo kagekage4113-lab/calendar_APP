@@ -285,6 +285,9 @@ test('スマホで来店登録し売上集計とオフライン再表示を確�
     fixtureVisits.push(...['2026-10-02', '2026-10-09'].map(date => ({
       ...fixtureVisits[0], id: 'test-million-' + date, businessDate: date, amount: 1_000_000,
     })))
+    fixtureVisits.push(...[5000, 3000].map((amount, index) => ({
+      ...fixtureVisits[0], id: 'december-axis-' + index, businessDate: '2026-12-0' + (index + 1), amount,
+    })))
     await visitAt(page, '設定').click()
     page.once('dialog', dialog => dialog.accept())
     await page.getByLabel('バックアップファイル').setInputFiles({
@@ -345,6 +348,26 @@ test('スマホで来店登録し売上集計とオフライン再表示を確�
     await page.setViewportSize({ width: 1036, height: 893 })
     if (process.env.MYCLIENT_CAPTURE) await page.screenshot({ path: join(process.env.MYCLIENT_CAPTURE, 'calendar-layout-desktop.png'), fullPage: true })
     await visitAt(page, '売上データ').click()
+    const firstBar = visitAt(dailyAxis, '12/1 ¥5,000')
+    const secondBar = visitAt(dailyAxis, '12/2 ¥3,000')
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 820 })
+      const overlaps = await dailyAxis.locator('.axis-label').evaluateAll(labels => {
+        const bounds = labels.map(label => label.getBoundingClientRect())
+        return bounds.some((a, index) => bounds.slice(index + 1).some(b =>
+          a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top))
+      })
+      assert.equal(overlaps, false, 'overlapping date labels at ' + width + 'px')
+      const first = await firstBar.locator('.bar-fill').boundingBox()
+      const second = await secondBar.locator('.bar-fill').boundingBox()
+      assert.ok(first.height > second.height && second.height > 0)
+      assert.ok(first.x + first.width < second.x)
+      await firstBar.click()
+      await waitText(page.locator('.chart-note').first(), '12/1　¥5,000')
+      await secondBar.click()
+      await waitText(page.locator('.chart-note').first(), '12/2　¥3,000')
+    }
+    if (process.env.MYCLIENT_CAPTURE) await dailyAxis.locator('..').screenshot({ path: join(process.env.MYCLIENT_CAPTURE, 'sales-mobile-clarity.png') })
     await visitAt(page, '前の月').click()
     await visitAt(page, '前の月').click()
     await waitText(page.locator('.sales-kpi'), '¥2,000,000')
@@ -390,17 +413,17 @@ test('スマホで来店登録し売上集計とオフライン再表示を確�
     await busyDay.waitFor()
     await visitAt(page, '売上データ').click()
     const kpi = page.locator('.sales-kpi')
-    await waitText(kpi, '¥25,300')
+    await waitText(kpi, '¥33,300')
     await visitAt(page, '合算する').click()
-    await waitText(kpi, '¥31,300')
+    await waitText(kpi, '¥39,300')
     await page.getByText('あっくん · 夜の仕事', { exact: true }).waitFor()
     await page.getByText('あっくん · 昼の仕事', { exact: true }).waitFor()
     await page.getByRole('checkbox', { name: '訪問の仕事' }).uncheck()
-    await waitText(kpi, '¥30,300')
+    await waitText(kpi, '¥38,300')
     await page.getByRole('checkbox', { name: '夜の仕事' }).uncheck()
     await waitText(kpi, '¥5,000')
     await visitAt(page, '個別に戻す').click()
-    await waitText(kpi, '¥25,300')
+    await waitText(kpi, '¥33,300')
     await switcher.selectOption({ label: '昼の仕事' })
     await waitText(kpi, '¥5,000')
     await visitAt(page, '設定').click()

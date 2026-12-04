@@ -98,7 +98,7 @@ function SalesChart({ bars, selected, select, variant, label }: {
           aria-pressed={bar.key === selected} onClick={() => select(bar.key)}>
           <span className="bar-fill" style={{ height: position(bar.amount), minHeight: bar.amount > 0 ? 1 : 0 }}/>
         </button>
-        <span className="axis-label" aria-hidden="true">{bar.label}</span>
+        <span className={'axis-label' + (bar.label.includes('/') ? ' axis-month-date' : '')} aria-hidden="true">{bar.label}</span>
       </div>)}
     </div>
   </div>
