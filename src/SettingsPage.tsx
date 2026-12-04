@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { ChevronDown, ChevronUp, Download, Plus, Trash2, Upload } from 'lucide-react'
+import { ChevronDown, ChevronUp, Download, ExternalLink, Mail, Plus, Trash2, Upload } from 'lucide-react'
 import { csv, db, download, exportBackup, restore, type Data } from './db.ts'
 import { customPalette, defaults, maxAmount, newId, yen, type Category, type Rule, type Settings } from './domain.ts'
 import { ThemeEditor } from './ThemeEditor.tsx'
@@ -220,6 +220,19 @@ export function SettingsPage({ data, report }: { data: Data; report: (message: s
         try { if (await restore(file)) report('バックアップからデータを戻しました') }
         catch (cause) { setError(errorMessage(cause)) }
       }}/>
+    </section>
+    <section className="panel settings-section">
+      <h2>このアプリについて</h2>
+      <p className="muted">© 2026 Miko_Ai_Project</p>
+      <h3>ご意見・不具合の報告</h3>
+      <div className="contact-links">
+        <a className="button subtle" href={'mailto:omebuailab@gmail.com?subject=' + encodeURIComponent('MyClient Noteへのフィードバック')}>
+          <Mail size={17}/>omebuailab@gmail.com
+        </a>
+        <a className="button subtle" href="https://x.com/Miko_Ai_Project" target="_blank" rel="noreferrer">
+          <ExternalLink size={17}/>X · @Miko_Ai_Project
+        </a>
+      </div>
     </section>
   </div>
 }

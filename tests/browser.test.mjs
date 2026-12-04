@@ -88,6 +88,10 @@ test('スマホで来店登録し売上集計とオフライン再表示を確�
     assert.equal(await date.locator('.day-customer-count').isVisible(), false)
 
     await visitAt(page, '設定').click()
+    const about = page.getByRole('heading', { name: 'このアプリについて', exact: true }).locator('..')
+    const mail = about.getByRole('link', { name: 'omebuailab@gmail.com' })
+    assert.match(await mail.getAttribute('href'), /^mailto:omebuailab@gmail\.com\?subject=/)
+    assert.equal(await about.getByRole('link', { name: 'X · @Miko_Ai_Project' }).getAttribute('href'), 'https://x.com/Miko_Ai_Project')
     const pendingDownload = page.waitForEvent('download')
     await visitAt(page, 'バックアップを保存').click()
     const download = await pendingDownload
