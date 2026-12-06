@@ -2,7 +2,22 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { businessDay, chartDayLabel, colorFor, currentPeriod, dateRange, daysSince, group, lineInvite, period, phoneNumber, salesAxis, visitTime, weekdaySales } from '../src/domain.ts'
 import { initialSettings, resetCategories } from '../src/industries.ts'
-import { birthdayEntries, birthdayGroups, birthdayName } from '../src/birthdays.ts'
+import { birthdayDateLabel, birthdayDayCount, birthdayEntries, birthdayEra, birthdayGroups, birthdayName, birthdayParts, birthdayValue, changeBirthdayPart } from '../src/birthdays.ts'
+
+test('未登録・途中入力・閏日・和暦の切り替えを扱う', () => {
+  assert.equal(birthdayDateLabel(birthdayParts()), '----/--/--')
+  assert.equal(birthdayValue(birthdayParts()), '')
+  assert.equal(birthdayValue({ year: '1995', month: '12', day: '' }), undefined)
+  const leap = birthdayParts('2000-02-29')
+  assert.equal(birthdayDayCount(leap), 29)
+  const common = changeBirthdayPart(leap, 'year', '2001')
+  assert.equal(common.day, '')
+  assert.equal(birthdayDayCount(common), 28)
+  assert.equal(birthdayEra('1995-12-04'), '平成7年')
+  assert.equal(birthdayEra('1985-01-02'), '昭和60年')
+  assert.equal(birthdayEra('2019-04-30'), '平成31年')
+  assert.equal(birthdayEra('2019-05-01'), '令和元年')
+})
 
 test('誕生日を出生年に関係なく日付別に集計し、年をまたぐ30日を抽出する', () => {
   const a = { name: '佐藤', birthday: '1990-12-24', nickname: 'さとちゃん' }

@@ -8,6 +8,16 @@ import { preview } from 'vite'
 const visitAt = (page, label) => page.getByRole('button', { name: label, exact: true })
 const waitText = (locator, text) => locator.filter({ hasText: text }).waitFor()
 
+async function chooseBirthday(sheet, date) {
+  const [year, month, day] = date.split('-')
+  await visitAt(sheet, '誕生日').click()
+  await sheet.getByLabel('誕生日の西暦').selectOption(year)
+  await sheet.getByLabel('誕生日の月').selectOption(month)
+  assert.equal(await visitAt(sheet, '確定').isEnabled(), false)
+  await sheet.getByLabel('誕生日の日').selectOption(day)
+  await visitAt(sheet, '確定').click()
+}
+
 test('スマホで来店登録し売上集計とオフライン再表示を確認する', async () => {
   const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
   let browser
@@ -73,7 +83,10 @@ test('スマホで来店登録し売上集計とオフライン再表示を確�
     await sheet.getByLabel('あだ名', { exact: true }).fill('さとちゃん')
     await sheet.getByLabel('電話番号', { exact: true }).fill('090-1234-5678')
     await sheet.getByLabel('LINE名', { exact: true }).fill('さとうLINE')
-    await sheet.getByLabel('誕生日', { exact: true }).fill('1995-12-04')
+    await waitText(visitAt(sheet, '誕生日'), '----/--/--')
+    await chooseBirthday(sheet, '1995-12-04')
+    await waitText(visitAt(sheet, '誕生日'), '1995/12/04')
+    await waitText(visitAt(sheet, '誕生日'), '平成7年')
     await sheet.getByLabel('LINEの友だち追加リンク').fill('https://line.me/ti/p/~sample')
     await sheet.getByRole('button', { name: '顧客を保存' }).click()
     const phone = sheet.getByRole('link', { name: '090-1234-5678' })
@@ -85,7 +98,7 @@ test('スマホで来店登録し売上集計とオフライン再表示を確�
     await sheet.getByRole('button', { name: '閉じる' }).click()
     await sheet.getByRole('button', { name: '高橋さん', exact: true }).click()
     await sheet.getByRole('button', { name: '編集', exact: true }).click()
-    await sheet.getByLabel('誕生日', { exact: true }).fill('2001-12-04')
+    await chooseBirthday(sheet, '2001-12-04')
     await visitAt(sheet, '顧客を保存').click()
     await sheet.getByRole('heading', { name: '高橋さん', exact: true }).waitFor()
     await visitAt(sheet, '閉じる').click()
@@ -99,7 +112,8 @@ test('スマホで来店登録し売上集計とオフライン再表示を確�
     await visitAt(page, '顧客').click()
     await visitAt(page, '顧客を追加').click()
     await sheet.getByLabel('顧客名', { exact: true }).fill('田中さん')
-    await sheet.getByLabel('誕生日', { exact: true }).fill('1985-01-02')
+    await chooseBirthday(sheet, '1985-01-02')
+    await waitText(visitAt(sheet, '誕生日'), '昭和60年')
     await visitAt(sheet, '顧客を保存').click()
     await sheet.getByRole('heading', { name: '田中さん', exact: true }).waitFor()
     await visitAt(sheet, '閉じる').click()

@@ -2,7 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { Cake, ChevronRight, MessageCircle, Pencil, Phone, Plus, Search, Trash2 } from 'lucide-react'
 import { deleteCustomer } from './db.ts'
 import { useProfileDb } from './profiles.ts'
-import { currentPeriod, daysSince, findCustomer, group, lineInvite, newCustomer, period, phoneNumber, shortDate, sum, validDate, yen, type Customer, type Settings, type Visit } from './domain.ts'
+import { currentPeriod, daysSince, findCustomer, group, lineInvite, newCustomer, period, phoneNumber, shortDate, sum, yen, type Customer, type Settings, type Visit } from './domain.ts'
+import { birthdayDateLabel, birthdayEra, birthdayParts, birthdayValue } from './birthdays.ts'
+import { BirthdayPicker } from './BirthdayPicker.tsx'
 import { Empty, ErrorText, errorMessage, VisitList } from './ui.tsx'
 
 function stats(visits: Visit[], start: string, end: string) {
@@ -82,7 +84,7 @@ export function CustomerDetails({ person, visits, people, today, settings, edit,
       <button className="button subtle" onClick={edit}><Pencil size={17}/>編集</button></div>
     <div className="profile-meta">
       {person.kana && <span>{person.kana}</span>}{person.nickname && <span>{person.nickname}</span>}
-      {person.birthday && <span>誕生日 {shortDate(person.birthday)}</span>}
+      <span>誕生日 {birthdayDateLabel(birthdayParts(person.birthday))}{person.birthday && '　' + birthdayEra(person.birthday)}</span>
       {person.tags.map(tag => <span className="chip" key={tag}>{tag}</span>)}
       {person.memo && <p>{person.memo}</p>}
     </div>
@@ -107,6 +109,7 @@ export function CustomerForm({ person, saved }: { person?: Customer; saved: (id:
   const db = useProfileDb()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [birthday, setBirthday] = useState(() => birthdayParts(person?.birthday))
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
@@ -114,14 +117,15 @@ export function CustomerForm({ person, saved }: { person?: Customer; saved: (id:
     const field = (key: string) => String(data.get(key) ?? '').trim()
     const name = field('name')
     if (!name) { setError('顧客名を入力してください。'); return }
-    if (field('birthday') && !validDate(field('birthday'))) { setError('有効な誕生日を入力してください。'); return }
+    const birthDate = birthdayValue(birthday)
+    if (birthDate === undefined) { setError('誕生日の年・月・日をすべて選んでください。'); return }
     const phone = field('phone')
     const invite = field('lineLink')
     const link = lineInvite(invite)
     if (phone && !phoneNumber(phone)) { setError('有効な電話番号を入力してください。'); return }
     if (invite && !link) { setError('LINEの友だち追加リンクを貼り付けてください。'); return }
     const updated = { ...(person ?? newCustomer(name)), name, kana: field('kana'), nickname: field('nickname'),
-      birthday: field('birthday'), memo: field('memo'), tags: [...new Set(field('tags').split(/[,、]/).map(tag => tag.trim()).filter(Boolean))],
+      birthday: birthDate, memo: field('memo'), tags: [...new Set(field('tags').split(/[,、]/).map(tag => tag.trim()).filter(Boolean))],
       phone, lineName: field('lineName'), lineLink: link ?? '' }
     setBusy(true)
     try { await db.customers.put(updated); saved(updated.id) } catch (cause) { setError(errorMessage(cause)); setBusy(false) }
@@ -136,7 +140,7 @@ export function CustomerForm({ person, saved }: { person?: Customer; saved: (id:
     <label>LINEの友だち追加リンク<input name="lineLink" type="url" autoComplete="off" spellCheck={false}
       maxLength={500} defaultValue={person?.lineLink} placeholder="相手のマイQRコードからコピーしたリンク"/></label>
     <label>タグ<input name="tags" defaultValue={person?.tags.join('、')} placeholder="カンマで区切って入力"/></label>
-    <label>誕生日<input name="birthday" type="date" defaultValue={person?.birthday}/></label>
+    <BirthdayPicker parts={birthday} change={setBirthday}/>
     <label>メモ<textarea name="memo" rows={3} defaultValue={person?.memo}/></label>
     <ErrorText error={error}/>
     <button className="button primary full-width" disabled={busy}>顧客を保存</button>
