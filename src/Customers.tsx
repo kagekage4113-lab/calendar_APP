@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { ChevronRight, MessageCircle, Pencil, Phone, Plus, Search, Trash2 } from 'lucide-react'
+import { Cake, ChevronRight, MessageCircle, Pencil, Phone, Plus, Search, Trash2 } from 'lucide-react'
 import { deleteCustomer } from './db.ts'
 import { useProfileDb } from './profiles.ts'
 import { currentPeriod, daysSince, findCustomer, group, lineInvite, newCustomer, period, phoneNumber, shortDate, sum, validDate, yen, type Customer, type Settings, type Visit } from './domain.ts'
@@ -13,8 +13,9 @@ function stats(visits: Visit[], start: string, end: string) {
   }
 }
 
-export function Customers({ customers, visits, today, settings, open, add }: {
-  customers: Customer[]; visits: Visit[]; today: string; settings: Settings; open: (id: string) => void; add: () => void
+export function Customers({ customers, visits, today, calendarToday, settings, open, add, openBirthdays }: {
+  customers: Customer[]; visits: Visit[]; today: string; calendarToday: string; settings: Settings
+  open: (id: string) => void; add: () => void; openBirthdays: () => void
 }) {
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState('total')
@@ -25,7 +26,7 @@ export function Customers({ customers, visits, today, settings, open, add }: {
   const items = customers.map(person => ({ ...person, ...stats(byCustomer.get(person.id) ?? [], start, end) }))
     .filter(person => findCustomer(person, query) &&
       (filter === 'away' ? !!person.last && daysSince(person.last, today) >= 30 :
-        filter === 'birthday' ? person.birthday.slice(5, 7) === today.slice(5, 7) :
+        filter === 'birthday' ? person.birthday.slice(5, 7) === calendarToday.slice(5, 7) :
         filter.startsWith('tag:') ? person.tags.includes(filter.slice(4)) : true))
     .sort((a, b) => {
       if (sort === 'last') return b.last.localeCompare(a.last)
@@ -36,6 +37,7 @@ export function Customers({ customers, visits, today, settings, open, add }: {
 
   return <section className="panel page-stack">
     <header className="panel-heading"><h2>顧客一覧</h2><button className="button primary" onClick={add}><Plus size={18}/>顧客を追加</button></header>
+    <button className="button subtle birthday-list-link" onClick={openBirthdays}><Cake size={17}/>誕生日一覧<ChevronRight size={16}/></button>
     <div className="search"><Search size={18}/><input aria-label="顧客検索" placeholder="名前・タグ・メモで検索" value={query} onChange={event => setQuery(event.currentTarget.value)}/></div>
     <div className="filter-row">
       <select aria-label="並べ替え" value={sort} onChange={event => setSort(event.currentTarget.value)}>

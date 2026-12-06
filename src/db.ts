@@ -97,6 +97,7 @@ function validBackup(data: unknown): data is Backup {
       !integer(settings.cutoff, 0, 11) || !integer(settings.closing, 0, 28) || !records(settings.categories) || !records(settings.rules)) return false
   const palette = settings.palette
   if (palette !== undefined && (!object(palette) || ![palette.background, palette.surface, palette.ink, palette.accent, palette.border].every(color))) return false
+  if (settings.birthdayName !== undefined && (!string(settings.birthdayName) || !['name', 'nickname', 'lineName'].includes(settings.birthdayName))) return false
   const customers = new Set(data.customers.map(item => item.id))
   const categories = new Set(settings.categories.map(item => item.id))
   const visits = new Set(data.visits.map(item => item.id))

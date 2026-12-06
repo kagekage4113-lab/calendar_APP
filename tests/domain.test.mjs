@@ -2,6 +2,23 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { businessDay, chartDayLabel, colorFor, currentPeriod, dateRange, daysSince, group, lineInvite, period, phoneNumber, salesAxis, visitTime, weekdaySales } from '../src/domain.ts'
 import { initialSettings, resetCategories } from '../src/industries.ts'
+import { birthdayEntries, birthdayGroups, birthdayName } from '../src/birthdays.ts'
+
+test('誕生日を出生年に関係なく日付別に集計し、年をまたぐ30日を抽出する', () => {
+  const a = { name: '佐藤', birthday: '1990-12-24', nickname: 'さとちゃん' }
+  const b = { name: '鈴木', birthday: '2000-12-24', lineName: 'すずきLINE' }
+  const c = { name: '田中', birthday: '1980-01-02' }
+  const d = { name: '閏', birthday: '2000-02-29' }
+  const birthdays = birthdayGroups([a, b, c, d, { name: '未登録', birthday: '' }])
+  assert.deepEqual(birthdayEntries(birthdays, 'month', '2026-12', '2026-12-20').map(entry => entry.day), ['12-24'])
+  assert.deepEqual(birthdays.get('12-24'), [a, b])
+  assert.deepEqual(birthdayEntries(birthdays, 'year', '2026-12', '2026-12-20').map(entry => entry.day), ['01-02', '02-29', '12-24'])
+  assert.deepEqual(birthdayEntries(birthdays, 'upcoming', '2026-12', '2026-12-20').map(entry => entry.day), ['12-24', '01-02'])
+  assert.deepEqual(birthdayEntries(birthdays, 'upcoming', '2027-02', '2027-02-20'), [])
+  assert.equal(birthdayName(a, 'nickname'), 'さとちゃん')
+  assert.equal(birthdayName(b, 'lineName'), 'すずきLINE')
+  assert.equal(birthdayName(c, 'lineName'), '田中')
+})
 
 test('初回の来店区分と営業日切り替えを業種別に設定する', () => {
   assert.deepEqual(initialSettings('night').categories.map(category => category.name), ['本指名', '同伴', '場内', 'フリー'])

@@ -10,11 +10,13 @@ export type VisitPhoto = { id: string; visitId: string; name: string; image: str
 export type Category = { id: string; name: string; color: string; archived: boolean }
 export type Rule = { id: string; amount: number; color: string }
 export type ThemePalette = { background: string; surface: string; ink: string; accent: string; border: string }
+export type BirthdayName = 'name' | 'nickname' | 'lineName'
 export const customPalette: ThemePalette = {
   background: '#fff2f7', surface: '#fffcfd', ink: '#49253c', accent: '#a33c70', border: '#f1d8e6',
 }
 export type Settings = {
   id: 'settings'; theme: 'light' | 'dark' | 'custom' | 'cute'; palette?: ThemePalette
+  birthdayName?: BirthdayName
   cutoff: number; closing: number; rules: Rule[]; categories: Category[]
 }
 export const defaults: Settings = {

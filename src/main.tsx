@@ -1,9 +1,11 @@
 import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { BarChart3, CalendarDays, Plus, Settings2, UsersRound } from 'lucide-react'
+import { BarChart3, Cake, CalendarDays, Plus, Settings2, UsersRound } from 'lucide-react'
 import { mainProfileId, readData } from './db.ts'
-import { businessDay, currentPeriod, customPalette, group, parse, sum, yen, type Visit } from './domain.ts'
+import { businessDay, currentPeriod, customPalette, group, keyOf, parse, sum, yen, type Visit } from './domain.ts'
+import { birthdayGroups, type BirthdayMode } from './birthdays.ts'
+import { BirthdayList, BirthdayPeople } from './Birthdays.tsx'
 import { Calendar } from './Calendar.tsx'
 import { CustomerDetails, CustomerForm, Customers } from './Customers.tsx'
 import { ProfileSales } from './Sales.tsx'
@@ -27,7 +29,7 @@ const tabs = [
 type Tab = typeof tabs[number]['key']
 const activeProfileKey = 'myclient-active-profile'
 type Overlay = { type: 'day'; date: string } | { type: 'visit'; date: string; visit?: Visit; customerId?: string } |
-  { type: 'customer'; id: string } | { type: 'customerForm'; id?: string }
+  { type: 'customer'; id: string } | { type: 'customerForm'; id?: string } | { type: 'birthdays' }
 
 function App() {
   const [activeId, setActiveId] = useState(() => {
@@ -74,14 +76,19 @@ function Main({ data, profiles, tab, setTab, switcher, created }: { data: Data }
   const { customers, visits, settings } = data
   const [now, setNow] = useState(() => new Date())
   const today = businessDay(settings.cutoff, now)
+  const calendarToday = keyOf(now)
   const [monthOverride, setMonth] = useState<string>()
   const [salesOverride, setSalesMonth] = useState<string>()
+  const [birthdayMode, setBirthdayMode] = useState<BirthdayMode>('month')
+  const [birthdayMonthOverride, setBirthdayMonth] = useState<string>()
   const [overlays, setOverlays] = useState<Overlay[]>([])
   const [notice, report] = useState('')
   const month = monthOverride ?? today.slice(0, 7)
   const salesMonth = salesOverride ?? currentPeriod(today, settings.closing)
   const overlay = overlays.at(-1)
   const people = new Map(customers.map(person => [person.id, person]))
+  const birthdays = birthdayGroups(customers)
+  const dayBirthdays = overlay?.type === 'day' ? birthdays.get(overlay.date.slice(5)) ?? [] : []
   const byDay = group([...visits].sort((a, b) => a.createdAt.localeCompare(b.createdAt)), 'businessDate')
   const activeTab = tabs.find(item => item.key === tab)
   const open = (item: Overlay) => setOverlays(items => [...items, item])
@@ -132,9 +139,9 @@ function Main({ data, profiles, tab, setTab, switcher, created }: { data: Data }
     </div></header>
     <main className="main">
       {tab === 'calendar' && <Calendar month={month} changeMonth={setMonth} today={today} openDay={openDay}
-        add={() => addVisit(businessDay(settings.cutoff))} byDay={byDay} people={people} settings={settings}/>}
-      {tab === 'customers' && <Customers customers={customers} visits={visits} today={today} settings={settings}
-        open={openCustomer} add={() => open({ type: 'customerForm' })}/>}
+        add={() => addVisit(businessDay(settings.cutoff))} byDay={byDay} people={people} birthdays={birthdays} settings={settings}/>}
+      {tab === 'customers' && <Customers customers={customers} visits={visits} today={today} calendarToday={calendarToday} settings={settings}
+        open={openCustomer} add={() => open({ type: 'customerForm' })} openBirthdays={() => open({ type: 'birthdays' })}/>}
       {tab === 'sales' && <ProfileSales month={salesMonth} changeMonth={setSalesMonth} active={activeProfile} profiles={profiles}
         visits={visits} people={people} settings={settings} openDay={openDay} openCustomer={openCustomer}/>}
       {tab === 'settings' && <SettingsPage data={data} report={report} created={created}/>}
@@ -147,10 +154,19 @@ function Main({ data, profiles, tab, setTab, switcher, created }: { data: Data }
     {notice && <div className="toast" role="status">{notice}</div>}
     {overlay?.type === 'day' && <Sheet key="day" title={new Intl.DateTimeFormat('ja-JP', { month: 'long', day: 'numeric', weekday: 'short' }).format(parse(overlay.date))} close={close}>
       <div className="page-stack">
+        {dayBirthdays.length > 0 && <section className="day-birthdays">
+          <h3><Cake size={17}/>この日の誕生日</h3>
+          <BirthdayPeople people={dayBirthdays} nameField={settings.birthdayName} open={openCustomer}/>
+        </section>}
         <div className="day-summary"><span>日計売上</span><strong>{yen(sum(byDay.get(overlay.date) ?? []))}</strong></div>
         <VisitList visits={byDay.get(overlay.date) ?? []} people={people} settings={settings} openCustomer={openCustomer} edit={editVisit}/>
         <button className="button primary full-width" onClick={() => addVisit(overlay.date)}><Plus size={20}/>この日に来店登録</button>
       </div>
+    </Sheet>}
+    {overlay?.type === 'birthdays' && <Sheet key="birthdays" title="誕生日一覧" close={close}>
+      <BirthdayList groups={birthdays} mode={birthdayMode} month={birthdayMonthOverride ?? calendarToday.slice(0, 7)}
+        today={calendarToday} nameField={settings.birthdayName} open={openCustomer}
+        selectMode={setBirthdayMode} changeMonth={setBirthdayMonth}/>
     </Sheet>}
     {overlay?.type === 'visit' && <Sheet key="visit" title={overlay.visit ? '来店を編集' : '来店登録'} close={close}>
       <VisitForm date={overlay.date} visit={overlay.visit} today={businessDay(settings.cutoff)} customers={customers} visits={visits}

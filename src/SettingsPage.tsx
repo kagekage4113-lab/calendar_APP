@@ -1,7 +1,7 @@
 import { useContext, useRef, useState, type FormEvent } from 'react'
 import { ChevronDown, ChevronUp, Download, ExternalLink, Mail, Plus, Trash2, Upload } from 'lucide-react'
 import { csv, download, exportBackup, restore, type Data } from './db.ts'
-import { customPalette, defaults, maxAmount, newId, yen, type Category, type Rule, type Settings } from './domain.ts'
+import { customPalette, defaults, maxAmount, newId, yen, type BirthdayName, type Category, type Rule, type Settings } from './domain.ts'
 import { ThemeEditor } from './ThemeEditor.tsx'
 import { resetCategories } from './industries.ts'
 import { CategoryTemplatePicker } from './Onboarding.tsx'
@@ -180,6 +180,14 @@ export function SettingsPage({ data, report, created }: { data: Data; report: (m
           void update(latest => ({ ...latest, closing }))
         }}><option value={0}>月末</option>{Array.from({ length: 28 }, (_, index) => <option key={index} value={index + 1}>{index + 1}日</option>)}</select></label>
       </div>
+      <label>誕生日の表示名<select value={settings.birthdayName ?? 'name'} onChange={event => {
+        const birthdayName = event.currentTarget.value as BirthdayName
+        void update(latest => ({ ...latest, birthdayName }))
+      }}>
+        <option value="name">顧客名</option>
+        <option value="nickname">あだ名</option>
+        <option value="lineName">LINE名</option>
+      </select></label>
     </section>
     <section className="panel settings-section">
       <h2>来店区分</h2>

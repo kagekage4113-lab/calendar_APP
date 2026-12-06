@@ -1,12 +1,13 @@
 import { Plus } from 'lucide-react'
 import type { CSSProperties } from 'react'
+import { birthdayName, type BirthdayGroups } from './birthdays.ts'
 import { addDay, colorFor, compactYen, contrastText, dailyCustomers, dateRange, monthLabel, period, sum, weekday, weekdays, yen, type Customer, type Settings, type Visit } from './domain.ts'
 import { colorStyle, MonthPicker } from './ui.tsx'
 
 type Props = {
   month: string; changeMonth: (month: string) => void; today: string
   openDay: (day: string) => void; add: () => void
-  byDay: Map<string, Visit[]>; people: Map<string, Customer>; settings: Settings
+  byDay: Map<string, Visit[]>; people: Map<string, Customer>; birthdays: BirthdayGroups; settings: Settings
 }
 
 function DayAmount({ amount }: { amount: number }) {
@@ -20,7 +21,7 @@ function narrowAmount(amount: number) {
   return compactYen(amount)
 }
 
-export function Calendar({ month, changeMonth, today, openDay, add, byDay, people, settings }: Props) {
+export function Calendar({ month, changeMonth, today, openDay, add, byDay, people, birthdays, settings }: Props) {
   const { start, end } = period(month, 0)
   const days = dateRange(start, end)
   const offset = weekday(start)
@@ -48,16 +49,24 @@ export function Calendar({ month, changeMonth, today, openDay, add, byDay, peopl
         const visits = byDay.get(key) ?? []
         const amount = sum(visits)
         const customers = dailyCustomers(visits, people)
+        const birthdayPeople = birthdays.get(key.slice(5)) ?? []
+        const names = birthdayPeople.map(person => birthdayName(person, settings.birthdayName)).join('、')
+        const description = [
+          customers.length ? customers.length + '人。' + customers.slice(0, 5).map(customer => customer.name + ' ' + yen(customer.amount)).join('、') : '',
+          names ? '誕生日：' + names : '',
+        ].filter(Boolean).join('。')
         const tone = visits.length ? colorFor(amount, settings.rules) : undefined
         return <button key={key} type="button" className={'calendar-day' + (tone ? ' has-color' : '')}
           style={colorStyle(tone)} aria-current={key === today ? 'date' : undefined}
           data-bands={Math.min(customers.length, 5)}
           aria-label={key + (visits.length ? ' ' + visits.length + '件 ' + yen(amount) : '')}
-          aria-description={customers.length ? customers.length + '人。' + customers.slice(0, 5)
-            .map(customer => customer.name + ' ' + yen(customer.amount)).join('、') : undefined}
+          aria-description={description || undefined}
           onClick={() => openDay(key)}>
           <span className="cell-date">
             <span className={'date-number' + (index % 7 >= 5 ? ' weekend' : '')}>{Number(key.slice(8))}</span>
+            {birthdayPeople.length > 0 && <span className="birthday-marker" title={'誕生日：' + names}>
+              <span aria-hidden="true">🎂</span>{birthdayPeople.length > 1 && <small>{birthdayPeople.length}</small>}
+            </span>}
             {customers.length > 0 && <span className={'day-customer-count' + (customers.length > 5 ? ' count-overflow' : '')}>
               {customers.length}人
             </span>}
